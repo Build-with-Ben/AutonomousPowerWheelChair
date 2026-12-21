@@ -1,0 +1,49 @@
+#cloud-config
+# Wheelchair Pi (Pi 3B) - first-boot config.
+# Rendered from this template by ../render.sh; do not put secrets in this file.
+# Goes on the SD card's "system-boot" partition as: user-data
+
+hostname: rpi-ubuntu-server
+manage_etc_hosts: true
+manage_resolv_conf: false
+timezone: America/Chicago
+keyboard:
+  model: pc105
+  layout: "us"
+
+users:
+  - name: bniemann
+    shell: /bin/bash
+    groups: [adm, sudo, dialout, plugdev, netdev]
+    # NOPASSWD so provisioning over SSH never blocks on a prompt.
+    # Tradeoff: anyone with the SSH key gets root. Fine for a LAN robotics
+    # box; drop ":NOPASSWD" to ALL=(ALL) ALL if you'd rather be asked.
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    # Password kept as an anti-lockout fallback for serial/console login.
+    lock_passwd: false
+    passwd: "__PASSWD_HASH__"
+    ssh_authorized_keys:
+      - __SSH_PUBKEY__
+
+# Password auth stays on as a second way in. Once key login is proven and
+# you want it tighter, 03-harden.sh can disable it.
+ssh_pwauth: true
+
+package_update: true
+packages:
+  # avahi so rpi-ubuntu-server.local resolves and a changed DHCP lease
+  # never means hunting the subnet again.
+  - avahi-daemon
+  - can-utils
+  - python3-can
+  - python3-pip
+  - software-properties-common
+  - curl
+  - git
+
+apt:
+  preserve_sources_list: true
+
+runcmd:
+  - [ systemctl, enable, --now, ssh ]
+  - [ systemctl, enable, --now, avahi-daemon ]
