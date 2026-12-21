@@ -60,6 +60,14 @@ if findmnt -no TARGET /mnt/app >/dev/null 2>&1; then
 else
   bad "/mnt/app not mounted"
 fi
+LOGLINK=/home/bniemann/wheelchair_logs
+if [ -L "$LOGLINK" ] && [ "$(readlink -f "$LOGLINK")" = "/mnt/app/bags" ]; then
+  ok "~/wheelchair_logs -> /mnt/app/bags (req 9.3.1)"
+elif [ -d "$LOGLINK" ]; then
+  warn "~/wheelchair_logs is a real dir, not a link: bags would be lost at reboot under overlayroot"
+else
+  warn "~/wheelchair_logs missing (req 9.3.1 bag destination)"
+fi
 if swapon --show=NAME --noheadings 2>/dev/null | grep -q '/mnt/app'; then
   ok "swap on USB: $(swapon --show=NAME,SIZE --noheadings | grep /mnt/app | tr -s ' ')"
 elif swapon --show --noheadings 2>/dev/null | grep -q .; then

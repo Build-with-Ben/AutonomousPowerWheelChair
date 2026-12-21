@@ -72,6 +72,25 @@ echo "-- directory layout"
 sudo mkdir -p "$MNT"/{ros2_ws/src,bags,log}
 sudo chown -R bniemann:bniemann "$MNT"
 
+# 9.3.1 names ~/wheelchair_logs/ as the rosbag destination. Under overlayroot
+# that path lives in the RAM overlay: bags would vanish at reboot and eat into
+# 1 GB of memory on the way there. Point it at the USB instead. Created here,
+# before lockdown, so the symlink itself persists on the read-only root.
+echo "-- ~/wheelchair_logs -> $MNT/bags (req 9.3.1, on persistent storage)"
+LOGLINK=/home/bniemann/wheelchair_logs
+if [ -L "$LOGLINK" ]; then
+  sudo rm -f "$LOGLINK"
+elif [ -d "$LOGLINK" ]; then
+  sudo cp -an "$LOGLINK"/. "$MNT/bags/" 2>/dev/null || true
+  sudo rmdir "$LOGLINK" 2>/dev/null \
+    || echo "   WARNING: $LOGLINK is not empty; left as-is, symlink NOT created"
+fi
+if [ ! -e "$LOGLINK" ]; then
+  sudo ln -s "$MNT/bags" "$LOGLINK"
+  sudo chown -h bniemann:bniemann "$LOGLINK"
+  echo "   linked"
+fi
+
 echo "-- ${SWAP_GB}G swapfile on USB (NEVER on the SD - that is the wear we are avoiding)"
 if [ ! -f "$MNT/swapfile" ]; then
   sudo fallocate -l "${SWAP_GB}G" "$MNT/swapfile"

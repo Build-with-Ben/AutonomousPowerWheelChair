@@ -13,10 +13,16 @@ microSD              READ-ONLY via overlayroot=tmpfs
 
 USB stick            read-write, mounted nofail at /mnt/app
   ros2_ws/   workspace (src, build, install)
-  bags/      rosbag output
+  bags/      rosbag output  (~/wheelchair_logs symlinks here)
   log/       ROS_LOG_DIR
   swapfile   2 G, for colcon builds on 1 GB of RAM
 ```
+
+Requirement 9.3.1 names `~/wheelchair_logs/` for rosbags. Under a read-only
+root that path is in the RAM overlay, so `02-usb-app.sh` makes it a symlink to
+`/mnt/app/bags`: the requirement's path still works, the bags persist, and they
+do not consume the Pi's 1 GB. This also makes 9.3.4 (keep >1 GB free) tractable,
+since the USB is far larger than the boot card.
 
 The Pi has **no UPS yet**, so there is no safe shutdown on a random unplug.
 Read-only root is the software stand-in: with nothing pending to write, a power
@@ -161,6 +167,11 @@ In rough order of convenience:
 - **No onboard power button**: hence the `gpio-shutdown` overlay on GPIO 3
   (pins 5+6), which also wakes a 3B from halt.
 - **2.4 GHz WiFi only** - the Pi needs a 2.4 GHz SSID.
+- **Different CAN adapter from the bench.** The dev PC uses a gs_usb adapter
+  (bxCAN over USB); the Pi uses an MCP2515 HAT (standalone controller over SPI).
+  Requirement 10.2.1 no longer demands identical models, but it does require the
+  latency of each to be recorded - see `docs/can_adapters.md`.
 - **Open question**: whether MCP2515-over-SPI on a 1.2 GHz A53 can meet
   FollowJSM timing (desktop baseline 0.9-1.2 ms completion). Run
-  `tools/follow_jsm_probe.py` on the Pi before trusting it to drive the chair.
+  `tools/follow_jsm_probe.py` on the Pi and fill in the Pi row of
+  `docs/can_adapters.md` before trusting it to drive the chair.
