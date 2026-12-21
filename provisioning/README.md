@@ -108,7 +108,13 @@ lsblk                                   # identify the USB stick
 git clone https://github.com/Build-with-Ben/AutonomousPowerWheelChair.git \
     /mnt/app/ros2_ws/src
 cd /mnt/app/ros2_ws
+# Required: ros-base does not ship can_msgs or joy, and the nodes import
+# can_msgs at startup. Skip this and the L2 launch tests fail with
+# "Launch stopped before the active tests finished".
+rosdep install --from-paths src --ignore-src -y
 colcon build --parallel-workers 1 --executor sequential   # 1 GB RAM
+colcon test --parallel-workers 1 --executor sequential
+colcon test-result
 ./scripts/99-verify.sh
 ```
 

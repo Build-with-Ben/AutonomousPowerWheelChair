@@ -41,12 +41,13 @@ fi
 
 echo
 echo "-- shutdown button"
-if grep -qa gpio-shutdown /proc/device-tree/soc/*/status 2>/dev/null \
-   || ls /proc/device-tree 2>/dev/null | grep -qi shutdown \
-   || grep -qa 'gpio-keys\|gpio-shutdown' /sys/firmware/devicetree/base/__symbols__/* 2>/dev/null; then
-  ok "gpio-shutdown overlay appears loaded"
+# The overlay registers a gpio-keys input device named after the pin, e.g.
+# "soc:shutdown_button@3" for GPIO 3. That is the reliable signal.
+BTN=$(grep -a 'shutdown_button' /proc/bus/input/devices 2>/dev/null | head -1 | sed 's/^N: Name="//; s/"$//')
+if [ -n "$BTN" ]; then
+  ok "gpio-shutdown active: input device '$BTN'"
 else
-  warn "could not confirm gpio-shutdown overlay (test the button instead)"
+  warn "no shutdown_button input device - overlay may not be loaded (test the button)"
 fi
 
 echo
@@ -55,8 +56,11 @@ if findmnt -no TARGET /mnt/app >/dev/null 2>&1; then
   ok "/mnt/app mounted from $(findmnt -no SOURCE /mnt/app)"
   ok "space: $(df -h /mnt/app | awk 'NR==2{print $4" free of "$2}')"
   if [ -w /mnt/app ]; then ok "/mnt/app writable"; else bad "/mnt/app not writable"; fi
-  grep -q 'nofail' <(findmnt -no OPTIONS /mnt/app) && ok "mounted nofail" \
-    || warn "nofail not in effect - a dead USB could block boot"
+  # nofail is honoured by systemd at mount time and never appears in the
+  # kernel's mount options, so check fstab rather than findmnt.
+  grep -qE '^[^#]*[[:space:]]/mnt/app[[:space:]].*nofail' /etc/fstab \
+    && ok "nofail set in fstab - a dead USB will not block boot" \
+    || warn "nofail missing from fstab - a dead USB could block boot"
 else
   bad "/mnt/app not mounted"
 fi
@@ -94,7 +98,15 @@ echo
 echo "-- SSH access (anti-lockout)"
 AK=/home/bniemann/.ssh/authorized_keys
 if [ -s "$AK" ]; then ok "authorized_keys: $(grep -c . "$AK") key(s)"; else bad "$AK empty/missing"; fi
-systemctl is-enabled ssh >/dev/null 2>&1 && ok "ssh enabled at boot" || bad "ssh not enabled"
+# Ubuntu 24.04 socket-activates sshd: ssh.service reads "disabled" while
+# ssh.socket is the enabled unit. Accept either.
+if systemctl is-enabled ssh.socket >/dev/null 2>&1; then
+  ok "ssh enabled at boot (socket-activated)"
+elif systemctl is-enabled ssh.service >/dev/null 2>&1; then
+  ok "ssh enabled at boot (service)"
+else
+  bad "ssh not enabled by either ssh.socket or ssh.service"
+fi
 grep -qiE '^\s*enable_uart=1' /boot/firmware/config.txt 2>/dev/null \
   && ok "serial console enabled (USB-TTL recovery path)" || warn "enable_uart not set"
 systemctl is-active avahi-daemon >/dev/null 2>&1 \
