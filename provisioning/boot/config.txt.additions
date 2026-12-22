@@ -1,0 +1,27 @@
+# ---------------------------------------------------------------------------
+# Wheelchair Pi additions for /boot/firmware/config.txt  (Ubuntu Pi images put
+# the boot partition at /boot/firmware; on a card read from another machine it
+# mounts as "system-boot").
+#
+# Applied by scripts/03-harden.sh, or paste manually before first boot.
+#
+# IMPORTANT: remove or comment out this line from the stock config, because it
+# claims GPIO 2 and 3 and we want GPIO 3 for the shutdown button:
+#     dtparam=i2c_arm=on
+# Nothing on this Pi uses I2C - the MCP2515 CAN HAT is SPI.
+# ---------------------------------------------------------------------------
+
+[all]
+# MCP2515 CAN HAT: SPI, 8 MHz crystal, interrupt on GPIO 25.
+# Carried over verbatim from the previous (failed) card.
+dtoverlay=mcp2515-can0,oscillator=8000000,interrupt=25
+
+# Clean shutdown button between GPIO 3 (header pin 5) and GND (header pin 6).
+# GPIO 3 is the only pin that ALSO wakes a Pi 3B from halt, so one momentary
+# button both shuts down and powers back on.
+dtoverlay=gpio-shutdown,gpio_pin=3,active_low=1,gpio_pull=up
+
+# Serial console stays on: this is the anti-lockout path if the network or
+# overlayroot ever leaves us unable to SSH in. Needs a USB-TTL adapter on
+# GPIO 14/15 (pins 8/10) + GND.
+enable_uart=1

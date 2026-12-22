@@ -1,0 +1,3 @@
+# Real secrets and rendered output - never commit
+secrets.env
+rendered/

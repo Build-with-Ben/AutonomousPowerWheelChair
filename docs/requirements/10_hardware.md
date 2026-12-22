@@ -14,7 +14,7 @@ The physical parts the software runs on and drives: Raspberry Pi hardware and wh
 
 ## 10.2 CAN interface
 
-**10.2.1** The CAN transceiver shall be the same model on the dev PC and the Pi, so bench results carry over. — P1 · I
+**10.2.1** The dev PC and the Pi shall each present the R-Net bus as a SocketCAN interface at 125 kbit/s with the same bit timing. The adapters need not be the same model. Where they differ, the adapter model, CAN controller and attachment bus of each shall be recorded in this repository, along with the measured FollowJSM reply latency on each, so bench results are compared on evidence rather than assumed to carry over. — P1 · I
 
 **10.2.2** The CAN adapter shall connect to the R-Net bus through an R-Net-compatible connector or a wired-in tap. The pinout shall be documented in this repository. — P1 · I
 
